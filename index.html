@@ -31,7 +31,7 @@
       --shadow: 0 16px 34px rgba(28, 36, 32, 0.09), 0 4px 12px rgba(28, 36, 32, 0.05);
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -211,6 +211,18 @@
       transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
     }
 
+    .theme-icon-btn,
+    .light-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
     .theme-icon-btn {
       position: absolute;
       top: 20px;
@@ -218,21 +230,16 @@
       width: 48px;
       height: 48px;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg);
       color: var(--gold);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
     }
 
     .theme-icon-btn:hover,
-    .theme-icon-btn:focus {
+    .theme-icon-btn:focus,
+    .light-btn:hover,
+    .light-btn:focus {
       outline: none;
       border-color: var(--gold);
-      transform: scale(1.06);
+      transform: scale(1.04);
       box-shadow: 0 0 0 3px rgba(230, 190, 99, 0.28);
     }
 
@@ -254,6 +261,38 @@
       font-size: 1.2rem;
       color: var(--muted);
       text-transform: capitalize;
+    }
+
+    .lights-panel {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .light-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .light-btn .tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    #light-status {
+      margin-top: 4px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      min-height: 1.2em;
     }
 
     @media (max-width: 900px) {
@@ -332,12 +371,32 @@
 
       <div id="clock">00:00</div>
       <div id="date">---</div>
+
+      <div class="lights-panel">
+        <button id="btn-salon" class="light-btn" type="button">
+          <span>Salón</span>
+          <span class="tag">On / Off</span>
+        </button>
+
+        <button id="btn-cocina" class="light-btn" type="button">
+          <span>Cocina</span>
+          <span id="cocina-tag" class="tag">Encender</span>
+        </button>
+
+        <div id="light-status">Listo para controlar luces</div>
+      </div>
     </section>
   </aside>
 
   <script>
     const VERSE_URL = 'https://raw.githubusercontent.com/thrgit/versiculo-navidad-json/main/versiculo.json';
     const STORAGE_KEY = 'tv_votd_cache_v2';
+    const COCINA_STATE_KEY = 'tv_cocina_next_state';
+
+    const URL_SALA_ONOFF = 'https://maker.ifttt.com/trigger/sala_onoff/with/key/v2.czLoMfg0NjxfJwTsMJ_dQ353FDNsaNqLIIcE8CpAVnB';
+    const URL_COCINA_ON = 'https://maker.ifttt.com/trigger/cocina_on/with/key/v2.czLoMfg0NjxfJwTsMJ_dQ353FDNsaNqLIIcE8CpAVnB';
+    const URL_COCINA_OFF = 'https://maker.ifttt.com/trigger/cocina_off/with/key/v2.czLoMfg0NjxfJwTsMJ_dQ353FDNsaNqLIIcE8CpAVnB';
+
     let lastDayChecked = new Date().toDateString();
 
     const moonSVG = `<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -351,6 +410,42 @@
     function toggleTheme() {
       document.body.classList.toggle('light');
       syncThemeIcon();
+    }
+
+    function getCocinaNextAction() {
+      return localStorage.getItem(COCINA_STATE_KEY) === 'off' ? 'off' : 'on';
+    }
+
+    function syncCocinaLabel() {
+      const next = getCocinaNextAction();
+      document.getElementById('cocina-tag').textContent = next === 'on' ? 'Encender' : 'Apagar';
+    }
+
+    async function dispararIFTTT(url, etiqueta) {
+      const statusEl = document.getElementById('light-status');
+      statusEl.textContent = `Enviando: ${etiqueta}...`;
+      try {
+        await fetch(url, { method: 'POST', mode: 'no-cors' });
+        statusEl.textContent = `Listo: ${etiqueta}`;
+      } catch (err) {
+        statusEl.textContent = `Error al enviar (${etiqueta})`;
+      }
+    }
+
+    async function toggleSalon() {
+      await dispararIFTTT(URL_SALA_ONOFF, 'Salón On/Off');
+    }
+
+    async function toggleCocina() {
+      const next = getCocinaNextAction();
+      if (next === 'on') {
+        await dispararIFTTT(URL_COCINA_ON, 'Cocina Encender');
+        localStorage.setItem(COCINA_STATE_KEY, 'off');
+      } else {
+        await dispararIFTTT(URL_COCINA_OFF, 'Cocina Apagar');
+        localStorage.setItem(COCINA_STATE_KEY, 'on');
+      }
+      syncCocinaLabel();
     }
 
     function createSnowflakeSVG(size) {
@@ -444,12 +539,16 @@
     }
 
     document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+    document.getElementById('btn-salon').addEventListener('click', toggleSalon);
+    document.getElementById('btn-cocina').addEventListener('click', toggleCocina);
+
     window.addEventListener('keydown', (e) => {
       if (e.key.toLowerCase() === 'r') fetchVerse();
       if (e.key.toLowerCase() === 't') toggleTheme();
     });
 
     syncThemeIcon();
+    syncCocinaLabel();
     initSnow();
     updateClock();
     fetchVerse();
