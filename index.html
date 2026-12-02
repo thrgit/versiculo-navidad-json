@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Versículo del Día - Navidad TV</title>
+  <style>
+    :root {
+      --bg: #0c1512;
+      --card: #13211c;
+      --border: #243b32;
+      --text: #f6f4ee;
+      --muted: #a6b8b0;
+      --gold: #e6be63;
+      --pine: #347c5b;
+      --berry: #b83b3b;
+      --quote-bar: #e6be63;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.52), 0 6px 14px rgba(0, 0, 0, 0.32);
+    }
+
+    body.light {
+      --bg: #f4f0e6;
+      --card: #fdfbf6;
+      --border: #e3dac8;
+      --text: #1c2420;
+      --muted: #5c6862;
+      --gold: #b08228;
+      --pine: #29694c;
+      --berry: #b83b3b;
+      --quote-bar: #29694c;
+      --shadow: 0 16px 34px rgba(28, 36, 32, 0.09), 0 4px 12px rgba(28, 36, 32, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 10% 12%, rgba(52, 124, 91, 0.16), transparent 35%),
+        radial-gradient(circle at 90% 85%, rgba(230, 190, 99, 0.14), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 3.1fr 1fr;
+      gap: 24px;
+      padding: 32px;
+      position: relative;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+
+    /* Capa de nieve minimalista SVG */
+    .snow-layer {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -40px;
+      color: var(--gold);
+      opacity: 0.35;
+      animation: snowFall linear infinite;
+    }
+
+    body.light .snowflake {
+      color: var(--pine);
+      opacity: 0.24;
+    }
+
+    @keyframes snowFall {
+      0% {
+        transform: translateY(-30px) translateX(0px) rotate(0deg);
+      }
+      50% {
+        transform: translateY(50vh) translateX(18px) rotate(180deg);
+      }
+      100% {
+        transform: translateY(108vh) translateX(-14px) rotate(360deg);
+      }
+    }
+
+    .verse-quadrant,
+    .side-quadrant {
+      position: relative;
+      z-index: 1;
+    }
+
+    .verse-quadrant {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      padding: 46px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: transform 8s ease-in-out, background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    /* Rama navideña minimalista en esquina superior derecha */
+    .corner-garland {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 170px;
+      height: 170px;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-right: 120px;
+    }
+
+    .label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .verse-content {
+      margin: auto 0;
+      padding: 20px 0;
+    }
+
+    .quote-block {
+      position: relative;
+      padding-left: 34px;
+    }
+
+    .quote-block::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 4px;
+      bottom: 4px;
+      width: 14px;
+      border-left: 3.5px solid var(--quote-bar);
+      border-top-left-radius: 16px 28px;
+      border-bottom-left-radius: 16px 28px;
+    }
+
+    #verse-text {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: clamp(1.9rem, 3.2vw, 3.35rem);
+      line-height: 1.38;
+      font-weight: 400;
+      color: var(--text);
+    }
+
+    #verse-ref {
+      margin-top: 22px;
+      font-size: clamp(1.1rem, 1.5vw, 1.45rem);
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .footer-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .side-quadrant {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      padding: 32px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .clock-wreath {
+      width: 44px;
+      height: 44px;
+      margin-bottom: 14px;
+    }
+
+    #clock {
+      font-size: clamp(2.8rem, 4.6vw, 5rem);
+      font-weight: 300;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    #date {
+      margin-top: 14px;
+      font-size: 1.2rem;
+      color: var(--muted);
+      text-transform: capitalize;
+    }
+
+    .status-card {
+      flex: 0 0 auto;
+      font-size: 0.9rem;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2f7d57;
+      margin-right: 8px;
+    }
+
+    .status-dot.error {
+      background: #d99b26;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        grid-template-columns: 1fr;
+        grid-template-rows: 3fr 1fr;
+      }
+      .side-quadrant {
+        flex-direction: row;
+      }
+    }
+  </style>
+</head>
+<body class="light">
+  <div class="snow-layer" id="snow-layer" aria-hidden="true"></div>
+
+  <main class="verse-quadrant" id="main-box">
+    <!-- Guirnalda minimalista de pino y bayas en la esquina -->
+    <svg class="corner-garland" viewBox="0 0 180 180" fill="none" aria-hidden="true">
+      <path d="M180 12 C125 16, 82 58, 76 118" stroke="var(--pine)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M155 14 C146 4, 132 6, 136 18 C144 21, 152 19, 155 14Z" fill="var(--pine)"/>
+      <path d="M132 24 C124 12, 109 13, 112 26 C120 30, 128 28, 132 24Z" fill="var(--pine)"/>
+      <path d="M110 42 C103 29, 88 29, 90 42 C98 47, 106 46, 110 42Z" fill="var(--pine)"/>
+      <path d="M92 66 C86 52, 71 51, 72 64 C80 70, 88 70, 92 66Z" fill="var(--pine)"/>
+      <path d="M81 92 C76 77, 62 75, 62 88 C69 95, 77 95, 81 92Z" fill="var(--pine)"/>
+      <path d="M162 28 C172 35, 173 49, 160 48 C155 41, 157 33, 162 28Z" fill="var(--pine)"/>
+      <path d="M138 46 C148 54, 148 68, 135 66 C131 59, 133 51, 138 46Z" fill="var(--pine)"/>
+      <path d="M114 70 C124 79, 123 93, 110 90 C107 82, 109 75, 114 70Z" fill="var(--pine)"/>
+      <circle cx="144" cy="34" r="5" fill="var(--berry)"/>
+      <circle cx="153" cy="39" r="4.5" fill="var(--berry)"/>
+      <circle cx="122" cy="58" r="5" fill="var(--berry)"/>
+      <path d="M164 16 L167 23 L174 26 L167 29 L164 36 L161 29 L154 26 L161 23 Z" fill="var(--gold)"/>
+    </svg>
+
+    <div class="header-row">
+      <div class="label">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z" fill="var(--gold)"/>
+        </svg>
+        <span>Versículo del día</span>
+      </div>
+    </div>
+
+    <div class="verse-content">
+      <div class="quote-block">
+        <p id="verse-text">Cargando versículo...</p>
+        <p id="verse-ref"></p>
+      </div>
+    </div>
+
+    <div class="footer-info">
+      <span class="footer-brand">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="var(--gold)" stroke-width="2"/>
+          <path d="M12 7V17M7 12H17" stroke="var(--pine)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>bible.com</span>
+      </span>
+      <span id="last-sync">Sincronizando...</span>
+    </div>
+  </main>
+
+  <aside class="side-quadrant">
+    <section class="card">
+      <svg class="clock-wreath" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="24" cy="26" r="14" stroke="var(--pine)" stroke-width="3.5" stroke-dasharray="6 3"/>
+        <circle cx="24" cy="26" r="14" stroke="var(--pine)" stroke-width="1.5" opacity="0.5"/>
+        <path d="M24 12 L18 7 C16 6 15 9 17 11 L24 13 L31 11 C33 9 32 6 30 7 L24 12Z" fill="var(--gold)"/>
+        <circle cx="24" cy="12" r="2.5" fill="var(--gold)"/>
+        <circle cx="14" cy="35" r="2.5" fill="var(--berry)"/>
+        <circle cx="34" cy="35" r="2.5" fill="var(--berry)"/>
+      </svg>
+
+      <div id="clock">00:00</div>
+      <div id="date">---</div>
+    </section>
+
+    <section class="card status-card">
+      <div><span class="status-dot error" id="status-dot"></span><span id="status-text">Conectando...</span></div>
+      <div style="opacity: 0.72; font-size: 0.8rem;">Teclas: [R] Actualizar · [T] Tema</div>
+    </section>
+  </aside>
+
+  <script>
+    const VERSE_URL = 'https://raw.githubusercontent.com/thrgit/versiculo-navidad-json/main/versiculo.json';
+    const STORAGE_KEY = 'tv_votd_cache_v2';
+    let lastDayChecked = new Date().toDateString();
+
+    function createSnowflakeSVG(size) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2V22M2 12H22M4.93 4.93L19.07 19.07M19.07 4.93L4.93 19.07" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+        </svg>
+      `;
+    }
+
+    function initSnow() {
+      const layer = document.getElementById('snow-layer');
+      for (let i = 0; i < 14; i++) {
+        const size = Math.round(14 + Math.random() * 14);
+        const flake = document.createElement('div');
+        flake.className = 'snowflake';
+        flake.innerHTML = createSnowflakeSVG(size);
+        flake.style.left = `${(i * 7.2) + (Math.random() * 3)}%`;
+        flake.style.animationDuration = `${15 + Math.random() * 14}s`;
+        flake.style.animationDelay = `-${Math.random() * 16}s`;
+        layer.appendChild(flake);
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString('es-AR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+      document.getElementById('date').textContent = now.toLocaleDateString('es-AR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long'
+      });
+
+      const today = now.toDateString();
+      if (today !== lastDayChecked) {
+        lastDayChecked = today;
+        fetchVerse();
+      }
+    }
+
+    function renderVerse(data, mode = 'live') {
+      document.getElementById('verse-text').textContent = data.text;
+      document.getElementById('verse-ref').textContent = data.reference || '';
+
+      const dot = document.getElementById('status-dot');
+      const statusText = document.getElementById('status-text');
+      const syncEl = document.getElementById('last-sync');
+
+      if (mode === 'live') {
+        dot.classList.remove('error');
+        statusText.textContent = 'Actualizado desde GitHub';
+        syncEl.textContent = 'Sincronizado: ' + new Date().toLocaleTimeString('es-AR', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } else if (mode === 'cache') {
+        dot.classList.add('error');
+        statusText.textContent = 'Mostrando caché guardada';
+      } else {
+        dot.classList.add('error');
+        statusText.textContent = 'Sin conexión con GitHub';
+        syncEl.textContent = 'Verificá que exista versiculo.json';
+      }
+    }
+
+    async function fetchVerse() {
+      try {
+        const res = await fetch(`${VERSE_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (data && data.text) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          renderVerse(data, 'live');
+          return;
+        }
+        throw new Error('Sin texto');
+      } catch (err) {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          renderVerse(JSON.parse(saved), 'cache');
+        } else {
+          const msg = 'No se pudo obtener el versículo todavía. Ejecutá el workflow en GitHub para generar versiculo.json y presioná R.';
+          renderVerse({ text: msg, reference: '' }, 'offline');
+        }
+      }
+    }
+
+    function antiBurnIn() {
+      const box = document.getElementById('main-box');
+      const x = Math.floor(Math.random() * 6) - 3;
+      const y = Math.floor(Math.random() * 6) - 3;
+      box.style.transform = `translate(${x}px, ${y}px)`;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'r') fetchVerse();
+      if (e.key.toLowerCase() === 't') document.body.classList.toggle('light');
+    });
+
+    initSnow();
+    updateClock();
+    fetchVerse();
+    setInterval(updateClock, 1000);
+    setInterval(fetchVerse, 2 * 60 * 60 * 1000);
+    setInterval(antiBurnIn, 5 * 60 * 60 * 1000);
+  </script>
+</body>
+</html>
