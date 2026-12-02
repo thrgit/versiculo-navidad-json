@@ -194,7 +194,7 @@
     .side-quadrant {
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      height: 100%;
     }
 
     .card {
@@ -203,12 +203,37 @@
       border-radius: 26px;
       box-shadow: var(--shadow);
       padding: 32px;
-      flex: 1;
+      height: 100%;
       display: flex;
       flex-direction: column;
       justify-content: center;
       position: relative;
       transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .theme-icon-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--gold);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .theme-icon-btn:hover,
+    .theme-icon-btn:focus {
+      outline: none;
+      border-color: var(--gold);
+      transform: scale(1.06);
+      box-shadow: 0 0 0 3px rgba(230, 190, 99, 0.28);
     }
 
     .clock-wreath {
@@ -231,33 +256,10 @@
       text-transform: capitalize;
     }
 
-    .status-card {
-      flex: 0 0 auto;
-      font-size: 0.9rem;
-      color: var(--muted);
-      gap: 8px;
-    }
-
-    .status-dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #2f7d57;
-      margin-right: 8px;
-    }
-
-    .status-dot.error {
-      background: #d99b26;
-    }
-
     @media (max-width: 900px) {
       body {
         grid-template-columns: 1fr;
         grid-template-rows: 3fr 1fr;
-      }
-      .side-quadrant {
-        flex-direction: row;
       }
     }
   </style>
@@ -313,6 +315,12 @@
 
   <aside class="side-quadrant">
     <section class="card">
+      <button id="theme-toggle" class="theme-icon-btn" type="button" aria-label="Cambiar tema" title="Cambiar tema (T)">
+        <svg id="theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
       <svg class="clock-wreath" viewBox="0 0 48 48" fill="none" aria-hidden="true">
         <circle cx="24" cy="26" r="14" stroke="var(--pine)" stroke-width="3.5" stroke-dasharray="6 3"/>
         <circle cx="24" cy="26" r="14" stroke="var(--pine)" stroke-width="1.5" opacity="0.5"/>
@@ -325,17 +333,25 @@
       <div id="clock">00:00</div>
       <div id="date">---</div>
     </section>
-
-    <section class="card status-card">
-      <div><span class="status-dot error" id="status-dot"></span><span id="status-text">Conectando...</span></div>
-      <div style="opacity: 0.72; font-size: 0.8rem;">Teclas: [R] Actualizar · [T] Tema</div>
-    </section>
   </aside>
 
   <script>
     const VERSE_URL = 'https://raw.githubusercontent.com/thrgit/versiculo-navidad-json/main/versiculo.json';
     const STORAGE_KEY = 'tv_votd_cache_v2';
     let lastDayChecked = new Date().toDateString();
+
+    const moonSVG = `<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const sunSVG = `<circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2V4M12 20V22M4.93 4.93L6.34 6.34M17.66 17.66L19.07 19.07M2 12H4M20 12H22M4.93 19.07L6.34 17.66M17.66 6.34L19.07 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
+
+    function syncThemeIcon() {
+      const icon = document.getElementById('theme-icon');
+      icon.innerHTML = document.body.classList.contains('light') ? moonSVG : sunSVG;
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('light');
+      syncThemeIcon();
+    }
 
     function createSnowflakeSVG(size) {
       return `
@@ -384,24 +400,16 @@
       document.getElementById('verse-text').textContent = data.text;
       document.getElementById('verse-ref').textContent = data.reference || '';
 
-      const dot = document.getElementById('status-dot');
-      const statusText = document.getElementById('status-text');
       const syncEl = document.getElementById('last-sync');
-
       if (mode === 'live') {
-        dot.classList.remove('error');
-        statusText.textContent = 'Actualizado desde GitHub';
         syncEl.textContent = 'Sincronizado: ' + new Date().toLocaleTimeString('es-AR', {
           hour: '2-digit',
           minute: '2-digit'
         });
       } else if (mode === 'cache') {
-        dot.classList.add('error');
-        statusText.textContent = 'Mostrando caché guardada';
+        syncEl.textContent = 'Caché guardada';
       } else {
-        dot.classList.add('error');
-        statusText.textContent = 'Sin conexión con GitHub';
-        syncEl.textContent = 'Verificá que exista versiculo.json';
+        syncEl.textContent = 'Sin conexión con GitHub';
       }
     }
 
@@ -422,7 +430,7 @@
         if (saved) {
           renderVerse(JSON.parse(saved), 'cache');
         } else {
-          const msg = 'No se pudo obtener el versículo todavía. Ejecutá el workflow en GitHub para generar versiculo.json y presioná R.';
+          const msg = 'No se pudo obtener el versículo todavía. Verificá que exista versiculo.json en GitHub.';
           renderVerse({ text: msg, reference: '' }, 'offline');
         }
       }
@@ -435,11 +443,13 @@
       box.style.transform = `translate(${x}px, ${y}px)`;
     }
 
+    document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
     window.addEventListener('keydown', (e) => {
       if (e.key.toLowerCase() === 'r') fetchVerse();
-      if (e.key.toLowerCase() === 't') document.body.classList.toggle('light');
+      if (e.key.toLowerCase() === 't') toggleTheme();
     });
 
+    syncThemeIcon();
     initSnow();
     updateClock();
     fetchVerse();
