@@ -239,7 +239,7 @@
     .light-btn:focus {
       outline: none;
       border-color: var(--gold);
-      transform: scale(1.04);
+      transform: scale(1.03);
       box-shadow: 0 0 0 3px rgba(230, 190, 99, 0.28);
     }
 
@@ -274,18 +274,31 @@
       width: 100%;
       padding: 14px 18px;
       border-radius: 16px;
-      font-size: 1rem;
+      font-size: 1.02rem;
       font-weight: 600;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
     }
 
-    .light-btn .tag {
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+    .bulb-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      color: var(--muted);
+      transition: color 0.25s ease, filter 0.25s ease, background 0.25s ease;
+    }
+
+    .light-btn.is-on .bulb-wrap {
       color: var(--gold);
+      background: rgba(230, 190, 99, 0.14);
+      filter: drop-shadow(0 0 6px rgba(230, 190, 99, 0.55));
+    }
+
+    .light-btn.is-on {
+      border-color: rgba(230, 190, 99, 0.55);
     }
 
     #light-status {
@@ -373,14 +386,14 @@
       <div id="date">---</div>
 
       <div class="lights-panel">
-        <button id="btn-salon" class="light-btn" type="button">
+        <button id="btn-salon" class="light-btn" type="button" aria-label="Luz del Salón">
           <span>Salón</span>
-          <span class="tag">On / Off</span>
+          <span id="bulb-salon" class="bulb-wrap" aria-hidden="true"></span>
         </button>
 
-        <button id="btn-cocina" class="light-btn" type="button">
+        <button id="btn-cocina" class="light-btn" type="button" aria-label="Luz de la Cocina">
           <span>Cocina</span>
-          <span id="cocina-tag" class="tag">Encender</span>
+          <span id="bulb-cocina" class="bulb-wrap" aria-hidden="true"></span>
         </button>
 
         <div id="light-status">Listo para controlar luces</div>
@@ -391,7 +404,8 @@
   <script>
     const VERSE_URL = 'https://raw.githubusercontent.com/thrgit/versiculo-navidad-json/main/versiculo.json';
     const STORAGE_KEY = 'tv_votd_cache_v2';
-    const COCINA_STATE_KEY = 'tv_cocina_next_state';
+    const SALON_STATE_KEY = 'tv_salon_is_on';
+    const COCINA_STATE_KEY = 'tv_cocina_is_on';
 
     const URL_SALA_ONOFF = 'https://maker.ifttt.com/trigger/sala_onoff/with/key/v2.czLoMfg0NjxfJwTsMJ_dQ353FDNsaNqLIIcE8CpAVnB';
     const URL_COCINA_ON = 'https://maker.ifttt.com/trigger/cocina_on/with/key/v2.czLoMfg0NjxfJwTsMJ_dQ353FDNsaNqLIIcE8CpAVnB';
@@ -401,6 +415,20 @@
 
     const moonSVG = `<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
     const sunSVG = `<circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2V4M12 20V22M4.93 4.93L6.34 6.34M17.66 17.66L19.07 19.07M2 12H4M20 12H22M4.93 19.07L6.34 17.66M17.66 6.34L19.07 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
+
+    const bulbOffSVG = `
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M9 18h6M10 21h4M15 14c.8-1 1.5-2.2 1.5-3.8a4.5 4.5 0 1 0-9 0c0 1.6.7 2.8 1.5 3.8.5.6.8 1.3.9 2h4.2c.1-.7.4-1.4.9-2Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    `;
+
+    const bulbOnSVG = `
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M15 14c.8-1 1.5-2.2 1.5-3.8a4.5 4.5 0 1 0-9 0c0 1.6.7 2.8 1.5 3.8.5.6.8 1.3.9 2h4.2c.1-.7.4-1.4.9-2Z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M9.5 19h5M10.5 21.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M12 2v1.5M4.5 6.5l1.2.8M19.5 6.5l-1.2.8M3 12h1.5M19.5 12H21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    `;
 
     function syncThemeIcon() {
       const icon = document.getElementById('theme-icon');
@@ -412,13 +440,20 @@
       syncThemeIcon();
     }
 
-    function getCocinaNextAction() {
-      return localStorage.getItem(COCINA_STATE_KEY) === 'off' ? 'off' : 'on';
+    function isLightOn(key) {
+      return localStorage.getItem(key) === '1';
     }
 
-    function syncCocinaLabel() {
-      const next = getCocinaNextAction();
-      document.getElementById('cocina-tag').textContent = next === 'on' ? 'Encender' : 'Apagar';
+    function setLightVisual(btnId, bulbId, isOn) {
+      const btn = document.getElementById(btnId);
+      const bulb = document.getElementById(bulbId);
+      btn.classList.toggle('is-on', isOn);
+      bulb.innerHTML = isOn ? bulbOnSVG : bulbOffSVG;
+    }
+
+    function syncAllBulbs() {
+      setLightVisual('btn-salon', 'bulb-salon', isLightOn(SALON_STATE_KEY));
+      setLightVisual('btn-cocina', 'bulb-cocina', isLightOn(COCINA_STATE_KEY));
     }
 
     async function dispararIFTTT(url, etiqueta) {
@@ -433,19 +468,21 @@
     }
 
     async function toggleSalon() {
-      await dispararIFTTT(URL_SALA_ONOFF, 'Salón On/Off');
+      const nextOn = !isLightOn(SALON_STATE_KEY);
+      localStorage.setItem(SALON_STATE_KEY, nextOn ? '1' : '0');
+      setLightVisual('btn-salon', 'bulb-salon', nextOn);
+      await dispararIFTTT(URL_SALA_ONOFF, nextOn ? 'Salón encendido' : 'Salón apagado');
     }
 
     async function toggleCocina() {
-      const next = getCocinaNextAction();
-      if (next === 'on') {
-        await dispararIFTTT(URL_COCINA_ON, 'Cocina Encender');
-        localStorage.setItem(COCINA_STATE_KEY, 'off');
+      const nextOn = !isLightOn(COCINA_STATE_KEY);
+      localStorage.setItem(COCINA_STATE_KEY, nextOn ? '1' : '0');
+      setLightVisual('btn-cocina', 'bulb-cocina', nextOn);
+      if (nextOn) {
+        await dispararIFTTT(URL_COCINA_ON, 'Cocina encendida');
       } else {
-        await dispararIFTTT(URL_COCINA_OFF, 'Cocina Apagar');
-        localStorage.setItem(COCINA_STATE_KEY, 'on');
+        await dispararIFTTT(URL_COCINA_OFF, 'Cocina apagada');
       }
-      syncCocinaLabel();
     }
 
     function createSnowflakeSVG(size) {
@@ -548,7 +585,7 @@
     });
 
     syncThemeIcon();
-    syncCocinaLabel();
+    syncAllBulbs();
     initSnow();
     updateClock();
     fetchVerse();
